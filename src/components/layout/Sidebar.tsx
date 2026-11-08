@@ -246,6 +246,9 @@ export const Sidebar: React.FC<SidebarProps> = ({
               <p className="text-[10px] text-slate-500 truncate">{currentUser?.designation}</p>
             </div>
           </div>
+          <div className="mt-2 text-center text-[10px] text-slate-400 font-medium">
+            Developed by <span className="font-semibold text-slate-600">shadowgili</span>
+          </div>
         </div>
       </aside>
     </>

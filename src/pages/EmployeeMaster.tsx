@@ -2,24 +2,20 @@ import React, { useState } from "react";
 import { Employee, Role, EmploymentStatus, ProvisioningStatus } from "../types";
 import { storage } from "../services/storage";
 import { useAuth } from "../context/AuthContext";
+import { useLanguage } from "../context/LanguageContext";
 import {
   Users,
   Search,
   Plus,
   Download,
   Upload,
-  UserCheck,
-  Shield,
-  Phone,
-  Mail,
   MapPin,
-  Building,
   Edit,
-  Eye,
   X,
   AlertCircle,
-  KeyRound,
-  UserX,
+  Trash2,
+  CheckCircle2,
+  UserPlus,
 } from "lucide-react";
 
 interface EmployeeMasterProps {
@@ -28,6 +24,7 @@ interface EmployeeMasterProps {
 
 export const EmployeeMaster: React.FC<EmployeeMasterProps> = ({ onOpenImport }) => {
   const { currentUser, canManageEmployees } = useAuth();
+  const { language } = useLanguage();
   const employees = storage.getEmployees();
   const settings = storage.getSettings();
 
@@ -40,20 +37,112 @@ export const EmployeeMaster: React.FC<EmployeeMasterProps> = ({ onOpenImport }) 
   const [isEditing, setIsEditing] = useState(false);
   const [editFormData, setEditFormData] = useState<Partial<Employee>>({});
 
-  const filtered = employees.filter((e) => {
-    if (selectedDept !== "All" && e.department !== selectedDept) return false;
-    if (selectedLoc !== "All" && e.location !== selectedLoc) return false;
-    if (selectedStatus !== "All" && e.employmentStatus !== selectedStatus) return false;
-    if (searchQuery.trim()) {
-      const q = searchQuery.toLowerCase();
-      const matchName = e.name.toLowerCase().includes(q);
-      const matchEid = e.eid.includes(q);
-      const matchDesig = e.designation.toLowerCase().includes(q);
-      const matchMobile = e.mobile.includes(q);
-      if (!matchName && !matchEid && !matchDesig && !matchMobile) return false;
-    }
-    return true;
+  // Add Employee Modal State
+  const [isAddModalOpen, setIsAddModalOpen] = useState(false);
+  const [newEmployeeData, setNewEmployeeData] = useState<Partial<Employee>>({
+    eid: "",
+    name: "",
+    designation: "",
+    department: "Program & Operation",
+    location: "Head Office",
+    mobile: "",
+    officialEmail: "",
+    alternateEmail: "",
+    role: "employee",
+    supervisorEid: "1013",
+    employmentStatus: "Active",
+    joiningDate: new Date().toISOString().split("T")[0],
+    provisioningStatus: "Active",
   });
+
+  // Delete Confirmation State
+  const [employeeToDelete, setEmployeeToDelete] = useState<Employee | null>(null);
+  const [actionSuccessMsg, setActionSuccessMsg] = useState<string | null>(null);
+  const [actionErrorMsg, setActionErrorMsg] = useState<string | null>(null);
+
+  // Suggest next numerical EID
+  const getNextSuggestedEid = (): string => {
+    const numericEids = employees
+      .map((e) => parseInt(e.eid, 10))
+      .filter((n) => !isNaN(n));
+    return numericEids.length > 0 ? (Math.max(...numericEids) + 1).toString() : "1070";
+  };
+
+  const handleOpenAddModal = () => {
+    setActionErrorMsg(null);
+    setNewEmployeeData({
+      eid: getNextSuggestedEid(),
+      name: "",
+      designation: "",
+      department: "Program & Operation",
+      location: "Head Office",
+      mobile: "",
+      officialEmail: "",
+      alternateEmail: "",
+      role: "employee",
+      supervisorEid: "1013",
+      employmentStatus: "Active",
+      joiningDate: new Date().toISOString().split("T")[0],
+      provisioningStatus: "Active",
+    });
+    setIsAddModalOpen(true);
+  };
+
+  const handleCreateEmployee = (e: React.FormEvent) => {
+    e.preventDefault();
+    setActionErrorMsg(null);
+
+    const eid = newEmployeeData.eid?.trim();
+    const name = newEmployeeData.name?.trim();
+    const mobile = newEmployeeData.mobile?.trim();
+
+    if (!eid || !name || !mobile) {
+      setActionErrorMsg(
+        language === "bn"
+          ? "অনুগ্রহ করে EID, নাম এবং মোবাইল নম্বর সঠিকভাবে পূরণ করুন।"
+          : "Please provide valid EID, Full Name, and Mobile number."
+      );
+      return;
+    }
+
+    if (employees.some((emp) => emp.eid === eid)) {
+      setActionErrorMsg(
+        language === "bn"
+          ? `EID "${eid}" ইতোমধ্যে ডাটাবেসে বিদ্যমান। অনুগ্রহ করে অন্য EID ব্যবহার করুন।`
+          : `EID "${eid}" already exists in the master database. Please use a unique EID.`
+      );
+      return;
+    }
+
+    const created: Employee = {
+      eid,
+      name,
+      designation: newEmployeeData.designation?.trim() || "Staff",
+      department: newEmployeeData.department || "Program & Operation",
+      location: newEmployeeData.location || "Head Office",
+      mobile,
+      officialEmail: newEmployeeData.officialEmail?.trim() || undefined,
+      alternateEmail: newEmployeeData.alternateEmail?.trim() || undefined,
+      role: (newEmployeeData.role as Role) || "employee",
+      supervisorEid: newEmployeeData.supervisorEid?.trim() || undefined,
+      employmentStatus: (newEmployeeData.employmentStatus as EmploymentStatus) || "Active",
+      joiningDate: newEmployeeData.joiningDate || new Date().toISOString().split("T")[0],
+      provisioningStatus: (newEmployeeData.provisioningStatus as ProvisioningStatus) || "Active",
+      mustChangePassword: true,
+      dataVerificationStatus: "Verified",
+      createdAt: new Date().toISOString(),
+      updatedAt: new Date().toISOString(),
+    };
+
+    storage.saveEmployee(created, currentUser?.eid || "1057");
+    setIsAddModalOpen(false);
+    setActionSuccessMsg(
+      language === "bn"
+        ? `নতুন কর্মী "${created.name}" (EID: ${created.eid}) সফলভাবে যুক্ত করা হয়েছে ও ক্লাউডে সেভ হয়েছে।`
+        : `New employee "${created.name}" (EID: ${created.eid}) added successfully and synced to Firebase Cloud.`
+    );
+    setTimeout(() => setActionSuccessMsg(null), 5000);
+  };
 
   const handleOpenEdit = (emp: Employee) => {
     setSelectedEmployee(emp);
@@ -80,10 +169,57 @@ export const EmployeeMaster: React.FC<EmployeeMasterProps> = ({ onOpenImport }) 
       updatedAt: new Date().toISOString(),
     };
 
-    storage.saveEmployee(updated, currentUser?.eid);
+    storage.saveEmployee(updated, currentUser?.eid || "1057");
     setSelectedEmployee(updated);
     setIsEditing(false);
+    setActionSuccessMsg(
+      language === "bn"
+        ? `কর্মী "${updated.name}" (EID: ${updated.eid}) এর তথ্য সফলভাবে আপডেট হয়েছে।`
+        : `Employee details for "${updated.name}" updated successfully.`
+    );
+    setTimeout(() => setActionSuccessMsg(null), 5000);
   };
+
+  const handleConfirmDelete = (emp: Employee) => {
+    if (currentUser?.eid === emp.eid) {
+      setActionErrorMsg(
+        language === "bn"
+          ? "নিরাপত্তাজনিত কারণে আপনি নিজের সক্রিয় অ্যাকাউন্ট মুছতে পারবেন না।"
+          : "You cannot delete your own active logged-in account."
+      );
+      return;
+    }
+
+    const success = storage.deleteEmployee(emp.eid, currentUser?.eid || "1057");
+    if (success) {
+      if (selectedEmployee?.eid === emp.eid) {
+        setSelectedEmployee(null);
+        setIsEditing(false);
+      }
+      setEmployeeToDelete(null);
+      setActionSuccessMsg(
+        language === "bn"
+          ? `কর্মী "${emp.name}" (EID: ${emp.eid}) এর রেকর্ড LEEDO ডাটাবেস ও ক্লাউড থেকে স্থায়ীভাবে মুছে ফেলা হয়েছে।`
+          : `Employee record for "${emp.name}" (EID: ${emp.eid}) deleted permanently from database and Firebase Cloud.`
+      );
+      setTimeout(() => setActionSuccessMsg(null), 5000);
+    }
+  };
+
+  const filtered = employees.filter((e) => {
+    if (selectedDept !== "All" && e.department !== selectedDept) return false;
+    if (selectedLoc !== "All" && e.location !== selectedLoc) return false;
+    if (selectedStatus !== "All" && e.employmentStatus !== selectedStatus) return false;
+    if (searchQuery.trim()) {
+      const q = searchQuery.toLowerCase();
+      const matchName = e.name.toLowerCase().includes(q);
+      const matchEid = e.eid.includes(q);
+      const matchDesig = e.designation.toLowerCase().includes(q);
+      const matchMobile = e.mobile.includes(q);
+      if (!matchName && !matchEid && !matchDesig && !matchMobile) return false;
+    }
+    return true;
+  });
 
   const handleExportCSV = () => {
     const headers = [
@@ -130,32 +266,70 @@ export const EmployeeMaster: React.FC<EmployeeMasterProps> = ({ onOpenImport }) 
 
   return (
     <div className="space-y-5">
+      {/* Toast Feedback */}
+      {actionSuccessMsg && (
+        <div className="p-4 bg-emerald-50 border border-emerald-200 text-emerald-800 rounded-xl flex items-center justify-between text-xs animate-in fade-in">
+          <div className="flex items-center gap-2">
+            <CheckCircle2 className="w-4 h-4 text-emerald-600 shrink-0" />
+            <span className="font-semibold">{actionSuccessMsg}</span>
+          </div>
+          <button onClick={() => setActionSuccessMsg(null)} className="text-emerald-700 hover:text-emerald-900 cursor-pointer">
+            <X className="w-4 h-4" />
+          </button>
+        </div>
+      )}
+
+      {actionErrorMsg && (
+        <div className="p-4 bg-rose-50 border border-rose-200 text-rose-800 rounded-xl flex items-center justify-between text-xs animate-in fade-in">
+          <div className="flex items-center gap-2">
+            <AlertCircle className="w-4 h-4 text-rose-600 shrink-0" />
+            <span className="font-semibold">{actionErrorMsg}</span>
+          </div>
+          <button onClick={() => setActionErrorMsg(null)} className="text-rose-700 hover:text-rose-900 cursor-pointer">
+            <X className="w-4 h-4" />
+          </button>
+        </div>
+      )}
+
       {/* Header */}
       <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
         <div>
-          <h1 className="text-xl font-bold text-slate-900 tracking-tight">Employee Master Database</h1>
+          <h1 className="text-xl font-bold text-slate-900 tracking-tight">
+            {language === "bn" ? "কর্মী মাস্টার ডাটাবেস" : "Employee Master Database"}
+          </h1>
           <p className="text-xs text-slate-500">
-            {employees.length} registered personnel across LEEDO shelters, schools, and field outreach hubs
+            {language === "bn"
+              ? `LEEDO-এর সকল শেল্টার, স্কুল ও আউটরিচ হাবে কর্মরত মোট ${employees.length} জন নিবন্ধিত কর্মী`
+              : `${employees.length} registered personnel across LEEDO shelters, schools, and field outreach hubs`}
           </p>
         </div>
 
-        <div className="flex items-center gap-2.5">
+        <div className="flex flex-wrap items-center gap-2.5">
           <button
             onClick={handleExportCSV}
-            className="px-3 py-2 bg-white border border-slate-200 hover:bg-slate-50 text-slate-700 text-xs font-semibold rounded-lg transition-colors flex items-center gap-1.5 shadow-2xs"
+            className="px-3 py-2 bg-white border border-slate-200 hover:bg-slate-50 text-slate-700 text-xs font-semibold rounded-lg transition-colors flex items-center gap-1.5 shadow-2xs cursor-pointer"
           >
             <Download className="w-3.5 h-3.5" />
             <span>Export CSV</span>
           </button>
 
           {canManageEmployees && (
-            <button
-              onClick={onOpenImport}
-              className="px-3.5 py-2 bg-red-600 hover:bg-red-700 text-white text-xs font-semibold rounded-lg transition-colors flex items-center gap-1.5 shadow-xs"
-            >
-              <Upload className="w-4 h-4" />
-              <span>Import Personnel (HR)</span>
-            </button>
+            <>
+              <button
+                onClick={onOpenImport}
+                className="px-3 py-2 bg-white border border-slate-200 hover:bg-slate-50 text-slate-700 text-xs font-semibold rounded-lg transition-colors flex items-center gap-1.5 shadow-2xs cursor-pointer"
+              >
+                <Upload className="w-3.5 h-3.5" />
+                <span>{language === "bn" ? "ইম্পোর্ট (CSV)" : "Import CSV"}</span>
+              </button>
+              <button
+                onClick={handleOpenAddModal}
+                className="px-3.5 py-2 bg-red-600 hover:bg-red-700 text-white text-xs font-semibold rounded-lg transition-colors flex items-center gap-1.5 shadow-xs cursor-pointer"
+              >
+                <Plus className="w-4 h-4" />
+                <span>{language === "bn" ? "নতুন কর্মী যুক্ত করুন" : "Add Employee"}</span>
+              </button>
+            </>
           )}
         </div>
       </div>
@@ -168,7 +342,11 @@ export const EmployeeMaster: React.FC<EmployeeMasterProps> = ({ onOpenImport }) 
             type="text"
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
-            placeholder="Search by Employee ID, name, designation, or phone number..."
+            placeholder={
+              language === "bn"
+                ? "কর্মী আইডি (EID), নাম, পদবী অথবা মোবাইল নম্বর দিয়ে খুঁজুন..."
+                : "Search by Employee ID, name, designation, or phone number..."
+            }
             className="w-full pl-9 pr-4 py-2 border border-slate-300 rounded-lg text-xs text-slate-900 focus:outline-none focus:ring-2 focus:ring-red-500 font-mono"
           />
         </div>
@@ -179,7 +357,7 @@ export const EmployeeMaster: React.FC<EmployeeMasterProps> = ({ onOpenImport }) 
             onChange={(e) => setSelectedDept(e.target.value)}
             className="w-full px-3 py-2 border border-slate-300 rounded-lg text-xs bg-white text-slate-800"
           >
-            <option value="All">All Departments</option>
+            <option value="All">{language === "bn" ? "সকল বিভাগ" : "All Departments"}</option>
             {settings.departments.map((d) => (
               <option key={d} value={d}>
                 {d}
@@ -194,7 +372,7 @@ export const EmployeeMaster: React.FC<EmployeeMasterProps> = ({ onOpenImport }) 
             onChange={(e) => setSelectedLoc(e.target.value)}
             className="w-full px-3 py-2 border border-slate-300 rounded-lg text-xs bg-white text-slate-800"
           >
-            <option value="All">All Locations</option>
+            <option value="All">{language === "bn" ? "সকল অবস্থান" : "All Locations"}</option>
             {settings.locations.map((loc) => (
               <option key={loc} value={loc}>
                 {loc}
@@ -209,7 +387,7 @@ export const EmployeeMaster: React.FC<EmployeeMasterProps> = ({ onOpenImport }) 
             onChange={(e) => setSelectedStatus(e.target.value)}
             className="w-full px-3 py-2 border border-slate-300 rounded-lg text-xs bg-white text-slate-800"
           >
-            <option value="All">All Statuses</option>
+            <option value="All">{language === "bn" ? "সকল অবস্থা" : "All Statuses"}</option>
             <option value="Active">Active</option>
             <option value="Pending Verification">Pending Verification</option>
             <option value="Inactive">Inactive</option>
@@ -225,14 +403,14 @@ export const EmployeeMaster: React.FC<EmployeeMasterProps> = ({ onOpenImport }) 
             <thead className="bg-slate-50 border-b border-slate-200 text-slate-700 font-semibold uppercase tracking-wider font-mono text-[10px]">
               <tr>
                 <th className="py-3 px-4">EID</th>
-                <th className="py-3 px-4">Employee Name</th>
-                <th className="py-3 px-4">Designation</th>
-                <th className="py-3 px-4">Department</th>
-                <th className="py-3 px-4">Location</th>
-                <th className="py-3 px-4">Mobile</th>
-                <th className="py-3 px-4">Role</th>
-                <th className="py-3 px-4">Status</th>
-                <th className="py-3 px-4 text-right">Action</th>
+                <th className="py-3 px-4">{language === "bn" ? "কর্মীর নাম" : "Employee Name"}</th>
+                <th className="py-3 px-4">{language === "bn" ? "পদবী" : "Designation"}</th>
+                <th className="py-3 px-4">{language === "bn" ? "বিভাগ" : "Department"}</th>
+                <th className="py-3 px-4">{language === "bn" ? "অবস্থান" : "Location"}</th>
+                <th className="py-3 px-4">{language === "bn" ? "মোবাইল" : "Mobile"}</th>
+                <th className="py-3 px-4">{language === "bn" ? "রোল" : "Role"}</th>
+                <th className="py-3 px-4">{language === "bn" ? "অবস্থা" : "Status"}</th>
+                <th className="py-3 px-4 text-right">{language === "bn" ? "অ্যাকশন" : "Action"}</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-slate-100">
@@ -284,17 +462,32 @@ export const EmployeeMaster: React.FC<EmployeeMasterProps> = ({ onOpenImport }) 
                         setSelectedEmployee(emp);
                         setIsEditing(false);
                       }}
-                      className="px-2.5 py-1 text-xs text-slate-700 hover:bg-slate-100 rounded-md font-medium"
+                      className="px-2.5 py-1 text-xs text-slate-700 hover:bg-slate-100 rounded-md font-medium cursor-pointer"
                     >
-                      Profile
+                      {language === "bn" ? "প্রোফাইল" : "Profile"}
                     </button>
                     {canManageEmployees && (
-                      <button
-                        onClick={() => handleOpenEdit(emp)}
-                        className="ml-1 px-2.5 py-1 text-xs text-red-600 hover:bg-red-50 rounded-md font-medium"
-                      >
-                        Edit
-                      </button>
+                      <>
+                        <button
+                          onClick={() => handleOpenEdit(emp)}
+                          className="ml-1 px-2.5 py-1 text-xs text-blue-600 hover:bg-blue-50 rounded-md font-medium cursor-pointer"
+                        >
+                          {language === "bn" ? "এডিট" : "Edit"}
+                        </button>
+                        <button
+                          onClick={() => setEmployeeToDelete(emp)}
+                          disabled={currentUser?.eid === emp.eid}
+                          className={`ml-1 px-2 py-1 text-xs rounded-md font-medium inline-flex items-center gap-1 cursor-pointer transition-colors ${
+                            currentUser?.eid === emp.eid
+                              ? "text-slate-300 cursor-not-allowed"
+                              : "text-red-600 hover:bg-red-50 hover:text-red-700"
+                          }`}
+                          title={language === "bn" ? "কর্মী ডিলিট করুন" : "Delete employee"}
+                        >
+                          <Trash2 className="w-3.5 h-3.5" />
+                          <span>{language === "bn" ? "মুছুন" : "Delete"}</span>
+                        </button>
+                      </>
                     )}
                   </td>
                 </tr>
@@ -303,6 +496,288 @@ export const EmployeeMaster: React.FC<EmployeeMasterProps> = ({ onOpenImport }) 
           </table>
         </div>
       </div>
+
+      {/* Add New Employee Modal */}
+      {isAddModalOpen && (
+        <div className="fixed inset-0 z-50 bg-black/50 backdrop-blur-xs flex items-center justify-center p-4">
+          <div className="bg-white rounded-2xl border border-slate-200 shadow-2xl max-w-xl w-full p-6 animate-in fade-in zoom-in-95 max-h-[90vh] overflow-y-auto">
+            <div className="flex items-center justify-between pb-3 border-b border-slate-100 mb-4">
+              <div className="flex items-center gap-2">
+                <div className="w-8 h-8 rounded-lg bg-red-100 text-red-600 flex items-center justify-center">
+                  <UserPlus className="w-4 h-4" />
+                </div>
+                <div>
+                  <h3 className="text-base font-bold text-slate-900">
+                    {language === "bn" ? "নতুন কর্মী যুক্ত করুন (HR অ্যাডমিন)" : "Add New Employee (HR Master)"}
+                  </h3>
+                  <p className="text-[11px] text-slate-500">
+                    {language === "bn"
+                      ? "রেকর্ডটি সরাসরি LEEDO ডাটাবেস এবং Firebase Cloud-এ সংরক্ষিত হবে।"
+                      : "Record will be saved directly to the database and Firebase Cloud."}
+                  </p>
+                </div>
+              </div>
+              <button
+                onClick={() => setIsAddModalOpen(false)}
+                className="text-slate-400 hover:text-slate-700 cursor-pointer"
+              >
+                <X className="w-5 h-5" />
+              </button>
+            </div>
+
+            <form onSubmit={handleCreateEmployee} className="space-y-4 text-xs">
+              <div className="grid grid-cols-2 gap-3">
+                <div>
+                  <label className="block font-semibold text-slate-700 mb-1">
+                    Employee ID (EID) <span className="text-red-500">*</span>
+                  </label>
+                  <input
+                    type="text"
+                    value={newEmployeeData.eid || ""}
+                    onChange={(e) => setNewEmployeeData({ ...newEmployeeData, eid: e.target.value })}
+                    placeholder="e.g. 1070"
+                    className="w-full px-3 py-2 border border-slate-300 rounded-lg font-mono font-bold"
+                    required
+                  />
+                  <span className="text-[10px] text-slate-400">
+                    {language === "bn" ? "প্রস্তাবিত পরবর্তী আইডি:" : "Suggested next EID:"}{" "}
+                    {getNextSuggestedEid()}
+                  </span>
+                </div>
+                <div>
+                  <label className="block font-semibold text-slate-700 mb-1">
+                    {language === "bn" ? "পুরো নাম" : "Full Name"} <span className="text-red-500">*</span>
+                  </label>
+                  <input
+                    type="text"
+                    value={newEmployeeData.name || ""}
+                    onChange={(e) => setNewEmployeeData({ ...newEmployeeData, name: e.target.value })}
+                    placeholder="e.g. Md. Ashraful Islam"
+                    className="w-full px-3 py-2 border border-slate-300 rounded-lg"
+                    required
+                  />
+                </div>
+              </div>
+
+              <div className="grid grid-cols-2 gap-3">
+                <div>
+                  <label className="block font-semibold text-slate-700 mb-1">
+                    {language === "bn" ? "পদবী" : "Designation"} <span className="text-red-500">*</span>
+                  </label>
+                  <input
+                    type="text"
+                    value={newEmployeeData.designation || ""}
+                    onChange={(e) =>
+                      setNewEmployeeData({ ...newEmployeeData, designation: e.target.value })
+                    }
+                    placeholder="e.g. Street Educator / Social Mobilizer"
+                    className="w-full px-3 py-2 border border-slate-300 rounded-lg"
+                    required
+                  />
+                </div>
+                <div>
+                  <label className="block font-semibold text-slate-700 mb-1">
+                    {language === "bn" ? "মোবাইল নম্বর" : "Mobile Phone"} <span className="text-red-500">*</span>
+                  </label>
+                  <input
+                    type="text"
+                    value={newEmployeeData.mobile || ""}
+                    onChange={(e) => setNewEmployeeData({ ...newEmployeeData, mobile: e.target.value })}
+                    placeholder="017XX-XXXXXX"
+                    className="w-full px-3 py-2 border border-slate-300 rounded-lg font-mono"
+                    required
+                  />
+                </div>
+              </div>
+
+              <div className="grid grid-cols-2 gap-3">
+                <div>
+                  <label className="block font-semibold text-slate-700 mb-1">
+                    {language === "bn" ? "বিভাগ" : "Department"}
+                  </label>
+                  <select
+                    value={newEmployeeData.department || "Program & Operation"}
+                    onChange={(e) =>
+                      setNewEmployeeData({ ...newEmployeeData, department: e.target.value })
+                    }
+                    className="w-full px-3 py-2 border border-slate-300 rounded-lg bg-white"
+                  >
+                    {settings.departments.map((d) => (
+                      <option key={d} value={d}>
+                        {d}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+                <div>
+                  <label className="block font-semibold text-slate-700 mb-1">
+                    {language === "bn" ? "কর্মস্থল / অবস্থান" : "Job Location"}
+                  </label>
+                  <select
+                    value={newEmployeeData.location || "Head Office"}
+                    onChange={(e) =>
+                      setNewEmployeeData({ ...newEmployeeData, location: e.target.value })
+                    }
+                    className="w-full px-3 py-2 border border-slate-300 rounded-lg bg-white"
+                  >
+                    {settings.locations.map((loc) => (
+                      <option key={loc} value={loc}>
+                        {loc}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+              </div>
+
+              <div className="grid grid-cols-2 gap-3">
+                <div>
+                  <label className="block font-semibold text-slate-700 mb-1">
+                    {language === "bn" ? "অফিসিয়াল ইমেইল" : "Official Email"}
+                  </label>
+                  <input
+                    type="email"
+                    value={newEmployeeData.officialEmail || ""}
+                    onChange={(e) =>
+                      setNewEmployeeData({ ...newEmployeeData, officialEmail: e.target.value })
+                    }
+                    placeholder="name@leedobd.org"
+                    className="w-full px-3 py-2 border border-slate-300 rounded-lg font-mono"
+                  />
+                </div>
+                <div>
+                  <label className="block font-semibold text-slate-700 mb-1">
+                    {language === "bn" ? "বিকল্প ইমেইল (Gmail)" : "Alternate Email"}
+                  </label>
+                  <input
+                    type="email"
+                    value={newEmployeeData.alternateEmail || ""}
+                    onChange={(e) =>
+                      setNewEmployeeData({ ...newEmployeeData, alternateEmail: e.target.value })
+                    }
+                    placeholder="name.leedo@gmail.com"
+                    className="w-full px-3 py-2 border border-slate-300 rounded-lg font-mono"
+                  />
+                </div>
+              </div>
+
+              <div className="grid grid-cols-2 gap-3">
+                <div>
+                  <label className="block font-semibold text-slate-700 mb-1">
+                    {language === "bn" ? "সিস্টেম রোল" : "Assigned Role"}
+                  </label>
+                  <select
+                    value={newEmployeeData.role || "employee"}
+                    onChange={(e) =>
+                      setNewEmployeeData({ ...newEmployeeData, role: e.target.value as Role })
+                    }
+                    className="w-full px-3 py-2 border border-slate-300 rounded-lg bg-white uppercase font-mono"
+                  >
+                    <option value="employee">Employee</option>
+                    <option value="supervisor">Supervisor</option>
+                    <option value="team_leader">Team Leader</option>
+                    <option value="hr_admin">HR Admin</option>
+                    <option value="management">Management</option>
+                    <option value="auditor">Auditor</option>
+                  </select>
+                </div>
+                <div>
+                  <label className="block font-semibold text-slate-700 mb-1">
+                    {language === "bn" ? "সুপারভাইজার EID" : "Supervisor EID"}
+                  </label>
+                  <input
+                    type="text"
+                    value={newEmployeeData.supervisorEid || ""}
+                    onChange={(e) =>
+                      setNewEmployeeData({ ...newEmployeeData, supervisorEid: e.target.value })
+                    }
+                    placeholder="e.g. 1013, 1002, 1057"
+                    className="w-full px-3 py-2 border border-slate-300 rounded-lg font-mono"
+                  />
+                </div>
+              </div>
+
+              <div className="p-3 bg-slate-50 border border-slate-200 rounded-xl text-slate-600 text-[11px]">
+                <p className="font-semibold text-slate-800">
+                  {language === "bn" ? "পাসওয়ার্ড ও অ্যাক্সেস পলিসি:" : "Initial Password Policy:"}
+                </p>
+                <p className="mt-0.5">
+                  {language === "bn"
+                    ? "নতুন যুক্ত হওয়া কর্মীর প্রাথমিক লগইন পাসওয়ার্ড তাদের EID হবে। পরবর্তীতে কর্মী নিজে পাসওয়ার্ড পরিবর্তন করে নিতে পারবেন।"
+                    : "The new personnel's initial login password will equal their EID. They can change it at any time."}
+                </p>
+              </div>
+
+              <div className="flex justify-end gap-2.5 pt-3 border-t border-slate-100">
+                <button
+                  type="button"
+                  onClick={() => setIsAddModalOpen(false)}
+                  className="px-4 py-2 border border-slate-300 rounded-lg font-medium text-slate-700 hover:bg-slate-50 cursor-pointer"
+                >
+                  {language === "bn" ? "বাতিল" : "Cancel"}
+                </button>
+                <button
+                  type="submit"
+                  className="px-5 py-2 bg-red-600 hover:bg-red-700 text-white rounded-lg font-semibold shadow-xs cursor-pointer"
+                >
+                  {language === "bn" ? "কর্মী সংরক্ষণ করুন" : "Save Employee"}
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
+      )}
+
+      {/* Delete Confirmation Modal */}
+      {employeeToDelete && (
+        <div className="fixed inset-0 z-50 bg-black/50 backdrop-blur-xs flex items-center justify-center p-4">
+          <div className="bg-white rounded-2xl border border-slate-200 shadow-2xl max-w-md w-full p-6 animate-in fade-in zoom-in-95">
+            <div className="flex items-center gap-3 text-red-600 mb-3">
+              <div className="w-10 h-10 rounded-full bg-red-100 flex items-center justify-center shrink-0">
+                <Trash2 className="w-5 h-5 text-red-600" />
+              </div>
+              <div>
+                <h3 className="text-base font-bold text-slate-900">
+                  {language === "bn" ? "কর্মী অপসারণ নিশ্চিতকরণ" : "Confirm Employee Deletion"}
+                </h3>
+                <p className="text-xs text-slate-500 font-mono">
+                  EID: {employeeToDelete.eid} · {employeeToDelete.designation}
+                </p>
+              </div>
+            </div>
+
+            <p className="text-xs text-slate-600 mb-4 leading-relaxed">
+              {language === "bn"
+                ? `আপনি কি নিশ্চিত যে কর্মী "${employeeToDelete.name}" (EID: ${employeeToDelete.eid}) এর রেকর্ড মুছে ফেলতে চান? চাকরি ছাড়া বা সংস্থা ত্যাগের কারণে এটি LEEDO মাস্টার ডাটাবেস ও Firebase Cloud থেকে স্থায়ীভাবে অপসারিত হবে।`
+                : `Are you sure you want to permanently delete "${employeeToDelete.name}" (EID: ${employeeToDelete.eid})? This record will be permanently deleted from the LEEDO Master Database and Firebase Cloud storage.`}
+            </p>
+
+            {currentUser?.eid === employeeToDelete.eid ? (
+              <div className="p-3 bg-amber-50 border border-amber-200 rounded-lg text-amber-800 text-xs mb-4">
+                {language === "bn"
+                  ? "নিরাপত্তাজনিত কারণে আপনি নিজের সক্রিয় অ্যাকাউন্ট মুছতে পারবেন না।"
+                  : "You cannot delete your own active logged-in account."}
+              </div>
+            ) : (
+              <div className="flex justify-end gap-2.5">
+                <button
+                  type="button"
+                  onClick={() => setEmployeeToDelete(null)}
+                  className="px-4 py-2 border border-slate-300 rounded-lg text-xs font-semibold text-slate-700 hover:bg-slate-50 cursor-pointer"
+                >
+                  {language === "bn" ? "বাতিল" : "Cancel"}
+                </button>
+                <button
+                  type="button"
+                  onClick={() => handleConfirmDelete(employeeToDelete)}
+                  className="px-4 py-2 bg-red-600 hover:bg-red-700 text-white rounded-lg text-xs font-semibold shadow-xs cursor-pointer"
+                >
+                  {language === "bn" ? "হ্যাঁ, মুছে ফেলুন" : "Yes, Delete Employee"}
+                </button>
+              </div>
+            )}
+          </div>
+        </div>
+      )}
 
       {/* Employee Profile / Edit Modal */}
       {selectedEmployee && (
@@ -314,7 +789,7 @@ export const EmployeeMaster: React.FC<EmployeeMasterProps> = ({ onOpenImport }) 
                   EID: {selectedEmployee.eid}
                 </span>
                 <h3 className="text-base font-bold text-slate-900">
-                  {isEditing ? "Edit Personnel Record" : selectedEmployee.name}
+                  {isEditing ? (language === "bn" ? "কর্মী তথ্য সম্পাদনা" : "Edit Personnel Record") : selectedEmployee.name}
                 </h3>
               </div>
               <button
@@ -322,7 +797,7 @@ export const EmployeeMaster: React.FC<EmployeeMasterProps> = ({ onOpenImport }) 
                   setSelectedEmployee(null);
                   setIsEditing(false);
                 }}
-                className="text-slate-400 hover:text-slate-700"
+                className="text-slate-400 hover:text-slate-700 cursor-pointer"
               >
                 <X className="w-5 h-5" />
               </button>
@@ -473,13 +948,13 @@ export const EmployeeMaster: React.FC<EmployeeMasterProps> = ({ onOpenImport }) 
                   <button
                     type="button"
                     onClick={() => setIsEditing(false)}
-                    className="px-4 py-2 border border-slate-300 rounded-lg font-medium text-slate-700"
+                    className="px-4 py-2 border border-slate-300 rounded-lg font-medium text-slate-700 cursor-pointer"
                   >
                     Cancel
                   </button>
                   <button
                     type="submit"
-                    className="px-5 py-2 bg-red-600 hover:bg-red-700 text-white rounded-lg font-semibold"
+                    className="px-5 py-2 bg-red-600 hover:bg-red-700 text-white rounded-lg font-semibold cursor-pointer"
                   >
                     Save Changes
                   </button>
@@ -547,18 +1022,30 @@ export const EmployeeMaster: React.FC<EmployeeMasterProps> = ({ onOpenImport }) 
                 </div>
 
                 <div className="flex justify-between items-center pt-3 border-t border-slate-100">
-                  {canManageEmployees && (
-                    <button
-                      onClick={() => handleOpenEdit(selectedEmployee)}
-                      className="px-4 py-2 bg-red-600 hover:bg-red-700 text-white rounded-lg font-semibold flex items-center gap-1.5"
-                    >
-                      <Edit className="w-3.5 h-3.5" />
-                      <span>Edit Master Details</span>
-                    </button>
-                  )}
+                  <div className="flex items-center gap-2">
+                    {canManageEmployees && (
+                      <>
+                        <button
+                          onClick={() => handleOpenEdit(selectedEmployee)}
+                          className="px-3.5 py-2 bg-blue-600 hover:bg-blue-700 text-white rounded-lg font-semibold flex items-center gap-1.5 cursor-pointer"
+                        >
+                          <Edit className="w-3.5 h-3.5" />
+                          <span>{language === "bn" ? "সম্পাদনা করুন" : "Edit Details"}</span>
+                        </button>
+                        <button
+                          onClick={() => setEmployeeToDelete(selectedEmployee)}
+                          disabled={currentUser?.eid === selectedEmployee.eid}
+                          className="px-3.5 py-2 bg-rose-50 text-rose-700 hover:bg-rose-100 border border-rose-200 rounded-lg font-semibold flex items-center gap-1.5 cursor-pointer disabled:opacity-50"
+                        >
+                          <Trash2 className="w-3.5 h-3.5" />
+                          <span>{language === "bn" ? "কর্মী অপসারণ" : "Delete Employee"}</span>
+                        </button>
+                      </>
+                    )}
+                  </div>
                   <button
                     onClick={() => setSelectedEmployee(null)}
-                    className="px-4 py-2 border border-slate-300 rounded-lg text-slate-700"
+                    className="px-4 py-2 border border-slate-300 rounded-lg text-slate-700 hover:bg-slate-50 cursor-pointer"
                   >
                     Close
                   </button>

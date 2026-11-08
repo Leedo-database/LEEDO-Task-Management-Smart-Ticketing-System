@@ -209,6 +209,11 @@ const AppContent: React.FC = () => {
           {currentTab === "settings" && <SystemSettings />}
 
           {currentTab === "change-password" && <FirstLoginPasswordChange />}
+
+          {/* App Footer */}
+          <footer className="mt-10 pt-4 pb-2 border-t border-slate-200/70 text-center text-[11px] text-slate-400 font-medium">
+            Developed by <span className="font-semibold text-slate-600">shadowgili</span>
+          </footer>
         </main>
       </div>
 

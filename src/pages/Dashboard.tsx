@@ -36,7 +36,6 @@ export const Dashboard: React.FC<DashboardProps> = ({
 
   const allTasks = storage.getTasks();
   const allTickets = storage.getTickets();
-  const auditLogs = storage.getAuditLogs().slice(0, 6);
 
   // My tasks
   const myTasks = allTasks.filter((t) => t.assignedToEid === currentUser?.eid);
@@ -326,6 +325,9 @@ export const Dashboard: React.FC<DashboardProps> = ({
                     { name: "Inclusive School", count: allTasks.filter((t) => t.location === "Inclusive School").length },
                     { name: "Kodomtoli", count: allTasks.filter((t) => t.location === "Kodomtoli").length },
                     { name: "Tejgoan", count: allTasks.filter((t) => t.location === "Tejgoan").length },
+                    { name: "RayerBazar", count: allTasks.filter((t) => t.location === "RayerBazar").length },
+                    { name: "Airport", count: allTasks.filter((t) => t.location === "Airport").length },
+                    { name: "Mirpur", count: allTasks.filter((t) => t.location === "Mirpur").length },
                   ].map((loc) => (
                     <div key={loc.name} className="flex items-center justify-between py-1.5 border-b border-slate-100 last:border-none">
                       <span className="font-medium text-slate-700">{loc.name}</span>
@@ -337,28 +339,35 @@ export const Dashboard: React.FC<DashboardProps> = ({
                 </div>
               </div>
 
-              {/* Accountability Audit Trail */}
+              {/* Operational & Cloud Sync Summary */}
               <div className="bg-white rounded-2xl border border-slate-200 p-5 shadow-xs">
                 <div className="flex items-center justify-between mb-3">
-                  <h3 className="text-sm font-bold text-slate-900">{t("recentAuditTrail")}</h3>
-                  <button
-                    onClick={() => onSelectTab("audit-logs")}
-                    className="text-[11px] font-semibold text-slate-500 hover:text-slate-900"
-                  >
-                    {t("auditTrail")}
-                  </button>
+                  <h3 className="text-sm font-bold text-slate-900 flex items-center gap-2">
+                    <LifeBuoy className="w-4 h-4 text-emerald-600" />
+                    <span>{language === "bn" ? "অপারেশনাল অবস্থা" : "Operational Status"}</span>
+                  </h3>
+                  <span className="text-[10px] font-semibold text-emerald-700 bg-emerald-50 border border-emerald-200 px-2 py-0.5 rounded-full font-mono">
+                    Cloud Synced
+                  </span>
                 </div>
 
-                <div className="space-y-3 text-xs">
-                  {auditLogs.map((log) => (
-                    <div key={log.id} className="pb-2.5 border-b border-slate-100 last:border-none">
-                      <div className="flex items-center justify-between text-[10px] text-slate-400 mb-0.5 font-mono">
-                        <span className="font-semibold text-slate-700">{log.actorName}</span>
-                        <span>{new Date(log.timestamp).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}</span>
-                      </div>
-                      <p className="text-slate-600 line-clamp-2 text-[11px]">{log.details}</p>
-                    </div>
-                  ))}
+                <div className="space-y-2.5 text-xs text-slate-600">
+                  <div className="flex justify-between py-1 border-b border-slate-100">
+                    <span>{language === "bn" ? "মোট নিবন্ধিত কর্মী" : "Registered Personnel"}</span>
+                    <strong className="text-slate-900 font-mono">{storage.getEmployees().length}</strong>
+                  </div>
+                  <div className="flex justify-between py-1 border-b border-slate-100">
+                    <span>{language === "bn" ? "সহায়তা টিকিট" : "Open Helpdesk Tickets"}</span>
+                    <strong className="text-slate-900 font-mono">{openTickets.length}</strong>
+                  </div>
+                  <div className="flex justify-between py-1 border-b border-slate-100">
+                    <span>{language === "bn" ? "দলগত যৌথ প্রজেক্ট" : "Team Group Tasks"}</span>
+                    <strong className="text-slate-900 font-mono">{storage.getGroupTasks().length}</strong>
+                  </div>
+                  <div className="flex justify-between py-1">
+                    <span>{language === "bn" ? "ডাটাবেস সংরক্ষণ" : "Data Persistence"}</span>
+                    <strong className="text-emerald-700 font-mono text-[11px]">Firebase Cloud Firestore</strong>
+                  </div>
                 </div>
               </div>
             </div>

@@ -143,6 +143,11 @@ export const Login: React.FC = () => {
           </p>
         </div>
       </div>
+
+      {/* Developed by shadowgili */}
+      <div className="mt-4 text-center text-[11px] text-slate-400 font-medium">
+        Developed by <span className="font-semibold text-slate-600">shadowgili</span>
+      </div>
     </div>
   );
 };

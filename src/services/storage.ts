@@ -1439,6 +1439,26 @@ class StorageService {
     return true;
   }
 
+  deleteEmployee(eid: string, actorEid: string): boolean {
+    const list = this.getEmployees();
+    const target = list.find((e) => e.eid === eid);
+    if (!target) return false;
+
+    const filtered = list.filter((e) => e.eid !== eid);
+    localStorage.setItem(STORAGE_KEYS.EMPLOYEES, JSON.stringify(filtered));
+    deleteFromFirestore("employees", eid);
+
+    this.logAudit(
+      actorEid,
+      "DELETE_EMPLOYEE",
+      "Employee",
+      eid,
+      `Removed employee record for ${target.name} (${eid}) - Reason: Left organization / resigned.`
+    );
+    this.notify();
+    return true;
+  }
+
   bulkImportEmployees(newEmployees: Employee[], actorEid: string): { successCount: number; duplicateCount: number } {
     const existing = this.getEmployees();
     const existingMap = new Map(existing.map((e) => [e.eid, e]));
@@ -1632,6 +1652,11 @@ class StorageService {
     if (logs.length > 500) logs.pop();
     localStorage.setItem(STORAGE_KEYS.AUDIT_LOGS, JSON.stringify(logs));
     syncToFirestore("auditLogs", logItem.id, logItem);
+  }
+
+  clearAuditLogs() {
+    localStorage.setItem(STORAGE_KEYS.AUDIT_LOGS, JSON.stringify([]));
+    this.notify();
   }
 
   // --- Notifications ---

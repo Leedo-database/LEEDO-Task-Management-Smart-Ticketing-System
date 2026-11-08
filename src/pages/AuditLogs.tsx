@@ -1,7 +1,7 @@
 import React, { useState } from "react";
 import { storage } from "../services/storage";
 import { AuditLogItem } from "../types";
-import { ScrollText, Search, ShieldCheck, Download, Filter } from "lucide-react";
+import { ScrollText, Search, ShieldCheck, Download, Filter, Trash2 } from "lucide-react";
 
 export const AuditLogs: React.FC = () => {
   const auditLogs = storage.getAuditLogs();
@@ -56,13 +56,26 @@ export const AuditLogs: React.FC = () => {
           </p>
         </div>
 
-        <button
-          onClick={handleExportAudit}
-          className="px-3.5 py-2 bg-white border border-slate-200 hover:bg-slate-50 text-slate-700 text-xs font-semibold rounded-lg flex items-center gap-1.5 shadow-2xs"
-        >
-          <Download className="w-3.5 h-3.5" />
-          <span>Export Audit Log (CSV)</span>
-        </button>
+        <div className="flex items-center gap-2.5">
+          <button
+            onClick={handleExportAudit}
+            className="px-3.5 py-2 bg-white border border-slate-200 hover:bg-slate-50 text-slate-700 text-xs font-semibold rounded-lg flex items-center gap-1.5 shadow-2xs cursor-pointer"
+          >
+            <Download className="w-3.5 h-3.5" />
+            <span>Export Audit Log (CSV)</span>
+          </button>
+          <button
+            onClick={() => {
+              if (window.confirm("Are you sure you want to clear/reset the accountability log?")) {
+                storage.clearAuditLogs();
+              }
+            }}
+            className="px-3.5 py-2 bg-rose-50 border border-rose-200 hover:bg-rose-100 text-rose-700 text-xs font-semibold rounded-lg flex items-center gap-1.5 cursor-pointer"
+          >
+            <Trash2 className="w-3.5 h-3.5" />
+            <span>Clear Log</span>
+          </button>
+        </div>
       </div>
 
       {/* Filter and Search Bar */}
