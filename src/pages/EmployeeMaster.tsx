@@ -134,7 +134,7 @@ export const EmployeeMaster: React.FC<EmployeeMasterProps> = ({ onOpenImport }) 
       updatedAt: new Date().toISOString(),
     };
 
-    storage.saveEmployee(created, currentUser?.eid || "1057");
+    storage.saveEmployee(created, currentUser?.eid || "1002");
     setIsAddModalOpen(false);
     setActionSuccessMsg(
       language === "bn"
@@ -169,7 +169,7 @@ export const EmployeeMaster: React.FC<EmployeeMasterProps> = ({ onOpenImport }) 
       updatedAt: new Date().toISOString(),
     };
 
-    storage.saveEmployee(updated, currentUser?.eid || "1057");
+    storage.saveEmployee(updated, currentUser?.eid || "1002");
     setSelectedEmployee(updated);
     setIsEditing(false);
     setActionSuccessMsg(
@@ -190,7 +190,7 @@ export const EmployeeMaster: React.FC<EmployeeMasterProps> = ({ onOpenImport }) 
       return;
     }
 
-    const success = storage.deleteEmployee(emp.eid, currentUser?.eid || "1057");
+    const success = storage.deleteEmployee(emp.eid, currentUser?.eid || "1002");
     if (success) {
       if (selectedEmployee?.eid === emp.eid) {
         setSelectedEmployee(null);

@@ -28,7 +28,7 @@ interface ChatMessage {
 }
 
 export const LeedoAiAssistant: React.FC = () => {
-  const { currentUser, canViewAllTasks } = useAuth();
+  const { currentUser, canViewAllTasks, isHRAdmin } = useAuth();
   const { language, t } = useLanguage();
   const [isOpen, setIsOpen] = useState(false);
   const [isMinimized, setIsMinimized] = useState(false);
@@ -96,6 +96,7 @@ export const LeedoAiAssistant: React.FC = () => {
             department: currentUser.department,
             location: currentUser.location,
             role: currentUser.role,
+            isHRAdmin,
             canViewAllTasks,
             taskSummary: {
               total: contextualTasks.length,

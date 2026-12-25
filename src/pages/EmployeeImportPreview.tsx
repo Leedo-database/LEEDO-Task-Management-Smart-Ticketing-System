@@ -144,7 +144,7 @@ export const EmployeeImportPreview: React.FC<EmployeeImportPreviewProps> = ({ on
       updatedAt: new Date().toISOString(),
     }));
 
-    const result = storage.bulkImportEmployees(employeesToAdd, currentUser?.eid || "1057");
+    const result = storage.bulkImportEmployees(employeesToAdd, currentUser?.eid || "1002");
 
     setImportSummary({
       total: parsedRows.length,

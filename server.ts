@@ -365,6 +365,7 @@ Departments: Admin & Finance, Program & Operation, Partnership.
 - Department: ${userContext?.department || "General"}
 - Location: ${userContext?.location || "Head Office"}
 - Role: ${userContext?.role || "employee"}
+- Has Full HR Admin Access: ${Boolean(userContext?.isHRAdmin)}
 - Can View All Org Tasks: ${Boolean(userContext?.canViewAllTasks)}
 - Current Task Summary: Total=${userContext?.taskSummary?.total || 0}, Overdue=${userContext?.taskSummary?.overdue || 0}, Blocked=${userContext?.taskSummary?.blocked || 0}, In-Progress=${userContext?.taskSummary?.inProgress || 0}
 - Assigned / Recent Tasks: ${JSON.stringify(userContext?.recentTasks || [])}

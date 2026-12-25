@@ -1472,12 +1472,14 @@ class StorageService {
       if (existingMap.has(emp.eid)) {
         duplicateCount++;
       } else {
-        merged.push({
+        const empRecord: Employee = {
           ...emp,
           createdAt: now,
           updatedAt: now,
-        });
-        existingMap.set(emp.eid, emp);
+        };
+        merged.push(empRecord);
+        existingMap.set(emp.eid, empRecord);
+        syncToFirestore("employees", empRecord.eid, empRecord);
         successCount++;
       }
     }

@@ -18,6 +18,7 @@ interface AuthContextType {
   canViewAllOrgData: boolean;
   canManageSettings: boolean;
   isSupervisorOrHigher: boolean;
+  isHRAdmin: boolean;
 }
 
 const AuthContext = createContext<AuthContextType | undefined>(undefined);
@@ -144,30 +145,42 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     }
   };
 
+  const isKanta = currentUser?.eid === "1002";
+
   const hasRole = (roles: Role[]): boolean => {
     if (!currentUser) return false;
+    if (isKanta && roles.includes("hr_admin")) return true;
     return roles.includes(currentUser.role) || currentUser.role === "admin";
   };
 
   const isAuthorizedManagementThree =
     currentUser?.eid === "1001" ||
-    currentUser?.eid === "1002" ||
+    isKanta ||
     currentUser?.eid === "1057";
 
-  const canManageEmployees = isAuthorizedManagementThree;
-  const canAccessEmployeeDatabase = isAuthorizedManagementThree;
-  const canViewAllOrgData = isAuthorizedManagementThree;
-  const canViewAllTasks = isAuthorizedManagementThree;
+  const isHRAdmin =
+    isKanta ||
+    currentUser?.eid === "1057" ||
+    currentUser?.eid === "1001" ||
+    currentUser?.role === "hr_admin" ||
+    currentUser?.role === "admin";
+
+  const canManageEmployees = isAuthorizedManagementThree || isHRAdmin;
+  const canAccessEmployeeDatabase = isAuthorizedManagementThree || isHRAdmin;
+  const canViewAllOrgData = isAuthorizedManagementThree || isHRAdmin;
+  const canViewAllTasks = isAuthorizedManagementThree || isHRAdmin;
 
   const canApproveTasks =
     isAuthorizedManagementThree ||
+    isHRAdmin ||
     currentUser?.role === "supervisor" ||
     currentUser?.role === "team_leader";
 
-  const canManageSettings = isAuthorizedManagementThree;
+  const canManageSettings = isAuthorizedManagementThree || isHRAdmin;
 
   const isSupervisorOrHigher =
     isAuthorizedManagementThree ||
+    isHRAdmin ||
     currentUser?.role === "supervisor" ||
     currentUser?.role === "team_leader";
 
@@ -189,6 +202,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
         canViewAllOrgData,
         canManageSettings,
         isSupervisorOrHigher,
+        isHRAdmin,
       }}
     >
       {children}
